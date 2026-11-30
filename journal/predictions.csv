@@ -26,3 +26,4 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-11-24,BB,title,2027,0.253,,,stress 0.017-0.253
 2026-11-24,BB,move,trade team 6: give Julius Randle+Ace Bailey; get Bam Adebayo,0.4,,,title +0.4..+4.6 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +15.6 and STL +10.4 pts of category win %
 2026-11-24,BB,move,trade team 13: give Ace Bailey+Mo Bamba; get Cooper Flagg (alternative to the team 6 deal),0.1,,,title +0.1..+8.1 pts (trade_analyzer; all 5 stress tests); low-medium; costs BLK -16.8 and TO -9.2 pts of category win %
+2026-11-30,BB,matchup,matchup 7,0.66,,,live categories + games left; projected 6-3; last-15 form 0.46
