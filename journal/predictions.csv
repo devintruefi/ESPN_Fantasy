@@ -41,3 +41,4 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-12-01,BB,title,2027,0.219,,,stress 0.054-0.219
 2026-12-01,BB,move,trade team 6: give Ja Morant+Brook Lopez; get Bam Adebayo,2.0,,,title +2.0..+4.6 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; REB +12.8 STL +14.0 TO +9.8 vs 3PM -6.1 AST -6.6 pts of category win %
 2026-12-01,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis (alternative to the Morant deal),1.7,,,title +1.7..+5.1 pts (trade_analyzer; all 5 stress tests); low-medium; TO +16.8 vs PTS -10.4 AST -7.6 pts of category win %
+2026-12-07,BB,matchup,matchup 8,0.53,,,live categories + games left; projected 7-2; last-15 form 0.59
