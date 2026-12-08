@@ -26,19 +26,31 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-11-24,BB,title,2027,0.253,,,stress 0.017-0.253
 2026-11-24,BB,move,trade team 6: give Julius Randle+Ace Bailey; get Bam Adebayo,0.4,skipped,2026-12-01,title +0.4..+4.6 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +15.6 and STL +10.4 pts of category win %; not made (Randle and Ace Bailey still rostered); title 25.3->21.9
 2026-11-24,BB,move,trade team 13: give Ace Bailey+Mo Bamba; get Cooper Flagg (alternative to the team 6 deal),0.1,skipped,2026-12-01,title +0.1..+8.1 pts (trade_analyzer; all 5 stress tests); low-medium; costs BLK -16.8 and TO -9.2 pts of category win %; not made (Ace Bailey still rostered; Mo Bamba since dropped)
-2026-11-30,BB,matchup,matchup 7,0.66,,,live categories + games left; projected 6-3; last-15 form 0.46
-2026-12-01,FB-A,matchup,week 13 vs team 5,0.37,,,projected 112.3-123.3 (logged Tuesday; early-week projection)
+2026-11-30,BB,matchup,matchup 7,0.66,1,2026-12-08,live categories + games left; projected 6-3; last-15 form 0.46; won 7-2 vs team 8 (was 89% on 12-01)
+2026-12-01,FB-A,matchup,week 13 vs team 5,0.37,0,2026-12-08,projected 112.3-123.3 (logged Tuesday; early-week projection); lost 101.1-108.6 (was 47% by Sunday 12-06)
 2026-12-01,FB-A,playoffs,2026 regular season,0.346,,,stress 0.346-0.405; record 6-6
 2026-12-01,FB-A,title,2026,0.019,,,stress 0.019-0.031
-2026-12-01,FB-A,move,trade team 1: give George Pickens+Trey McBride; get Caleb Williams+Drake London,2.7,,,playoffs +2.7..+4.8 pts (trade_analyzer; all 5 stress tests); medium; win-win; Caleb Williams QUESTIONABLE
-2026-12-01,FB-A,move,trade team 10: give Trey McBride+Seahawks D/ST; get Chris Olave (alternative to the team 1 deal),2.0,,,playoffs +2.0..+3.0 pts (trade_analyzer; all 5 stress tests); medium; stream a free-agent D/ST; lifts team 10 title +4.0..+6.2
-2026-12-01,FB-B,matchup,week 13 vs team 16,0.68,,,projected 112.8-98.3 (logged Tuesday); Derrick Henry on bye
+2026-12-01,FB-A,move,trade team 1: give George Pickens+Trey McBride; get Caleb Williams+Drake London,2.7,skipped,2026-12-08,playoffs +2.7..+4.8 pts (trade_analyzer; all 5 stress tests); medium; win-win; Caleb Williams QUESTIONABLE; not made (Pickens and McBride still rostered); lost wk 13; playoffs 34.6->34.3
+2026-12-01,FB-A,move,trade team 10: give Trey McBride+Seahawks D/ST; get Chris Olave (alternative to the team 1 deal),2.0,skipped,2026-12-08,playoffs +2.0..+3.0 pts (trade_analyzer; all 5 stress tests); medium; stream a free-agent D/ST; lifts team 10 title +4.0..+6.2; not made (McBride still rostered)
+2026-12-01,FB-B,matchup,week 13 vs team 16,0.68,1,2026-12-08,projected 112.8-98.3 (logged Tuesday); Derrick Henry on bye; won 115.8-42.4 (was 63% by Sunday 12-06)
 2026-12-01,FB-B,playoffs,2026 regular season,0.999,,,stress 0.997-0.999; record 7-5
 2026-12-01,FB-B,title,2026,0.155,,,stress 0.139-0.184
-2026-12-01,FB-B,move,trade team 1: give Josh Jacobs+DeVonta Smith; get Christian McCaffrey,4.7,,,"title +4.7..+5.6 pts (trade_analyzer; all 5 stress tests); medium; win-win; wk 14 lineup -2.0, playoff weeks +4.8"
-2026-12-01,FB-B,move,trade team 9: give Josh Jacobs; get Trey McBride+Vikings D/ST (alternative to the team 1 deal),3.2,,,"title +3.2..+8.4 pts (trade_analyzer; all 5 stress tests); low-medium; costs partner up to -1.0 title so expect a counter; needs 2 bench drops (Bengals D/ST and Darren Waller, who becomes the backup TE)"
+2026-12-01,FB-B,move,trade team 1: give Josh Jacobs+DeVonta Smith; get Christian McCaffrey,4.7,skipped,2026-12-08,"title +4.7..+5.6 pts (trade_analyzer; all 5 stress tests); medium; win-win; wk 14 lineup -2.0, playoff weeks +4.8; not made (Jacobs and DeVonta Smith still rostered); title 15.5->12.5"
+2026-12-01,FB-B,move,trade team 9: give Josh Jacobs; get Trey McBride+Vikings D/ST (alternative to the team 1 deal),3.2,skipped,2026-12-08,"title +3.2..+8.4 pts (trade_analyzer; all 5 stress tests); low-medium; costs partner up to -1.0 title so expect a counter; needs 2 bench drops (Bengals D/ST and Darren Waller, who becomes the backup TE); not made (Jacobs still rostered; Bengals D/ST swapped for Buccaneers D/ST)"
 2026-12-01,BB,playoffs,2027 regular season,0.918,,,stress 0.667-0.942; record 4-2
 2026-12-01,BB,title,2027,0.219,,,stress 0.054-0.219
-2026-12-01,BB,move,trade team 6: give Ja Morant+Brook Lopez; get Bam Adebayo,2.0,,,title +2.0..+4.6 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; REB +12.8 STL +14.0 TO +9.8 vs 3PM -6.1 AST -6.6 pts of category win %
-2026-12-01,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis (alternative to the Morant deal),1.7,,,title +1.7..+5.1 pts (trade_analyzer; all 5 stress tests); low-medium; TO +16.8 vs PTS -10.4 AST -7.6 pts of category win %
+2026-12-01,BB,move,trade team 6: give Ja Morant+Brook Lopez; get Bam Adebayo,2.0,skipped,2026-12-08,title +2.0..+4.6 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; REB +12.8 STL +14.0 TO +9.8 vs 3PM -6.1 AST -6.6 pts of category win %; not made (Morant and Lopez still rostered); title 21.9->27.4 anyway after the matchup 7 win
+2026-12-01,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis (alternative to the Morant deal),1.7,skipped,2026-12-08,title +1.7..+5.1 pts (trade_analyzer; all 5 stress tests); low-medium; TO +16.8 vs PTS -10.4 AST -7.6 pts of category win %; not made (Randle still rostered)
 2026-12-07,BB,matchup,matchup 8,0.53,,,live categories + games left; projected 7-2; last-15 form 0.59
+2026-12-08,FB-A,matchup,week 14 vs team 5,0.15,,,"projected 95.3-124.8 (logged Tuesday); George Pickens and Trey McBride on bye; 7-7 = in, 6-8 = 22.4%"
+2026-12-08,FB-A,playoffs,2026 regular season,0.343,,,stress 0.343-0.375; record 6-7
+2026-12-08,FB-A,title,2026,0.012,,,stress 0.012-0.021
+2026-12-08,FB-B,matchup,week 14 vs team 13,0.69,,,projected 109.7-94.4 (logged Tuesday); CeeDee Lamb on bye
+2026-12-08,FB-B,playoffs,2026 regular season,1.000,,,stress 1.000-1.000; record 8-5; clinched
+2026-12-08,FB-B,title,2026,0.125,,,stress 0.125-0.193
+2026-12-08,FB-B,move,trade team 9: give Derrick Henry; get Trey McBride,3.4,,,title +3.4..+5.5 pts (trade_analyzer; all 5 stress tests); medium; win-win (team 9 -0.1..+0.7); playoff-week lineup +4.1..+5.6; McBride on bye wk 14
+2026-12-08,FB-B,move,trade team 9: give Bhayshul Tuten+DeVonta Smith; get Tee Higgins+Trey McBride (alternative to the Henry deal),2.5,,,title +2.5..+4.5 pts (trade_analyzer; all 5 stress tests); medium-low; Tuten and Higgins both QUESTIONABLE
+2026-12-08,BB,playoffs,2027 regular season,0.968,,,stress 0.863-0.996; record 5-2
+2026-12-08,BB,title,2027,0.274,,,stress 0.173-0.427
+2026-12-08,BB,move,trade team 2: give Julius Randle; get Fred VanVleet+Collin Gillespie (drop Kris Murray),3.3,,,title +3.3..+6.9 pts (trade_analyzer; all 5 stress tests); medium; 3PM +12.6 AST +12.3 TO +6.2 vs REB -7.7 pts of category win %; best lineup by rater -1.3
+2026-12-08,BB,move,trade team 5: give Brook Lopez+Ja Morant; get Tyrese Maxey (alternative),2.7,,,"title +2.7..+5.9 pts (trade_analyzer; all 5 stress tests); low (lopsided in the app: they get 4.0 rater, give 11.4); FT% +7.4 STL +6.7 pts of category win %; frees a roster spot"
