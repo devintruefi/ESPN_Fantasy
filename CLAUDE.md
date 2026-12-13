@@ -37,8 +37,10 @@ MCP server for ESPN fantasy football + basketball. Python 3.10+, built on
   still plays today. So make tomorrow's add any time today. `streaming_options` models this.
 - Read the raw settings (`league_settings raw=true`) before planning moves. Roster `positionLimits` are
   enforced by ESPN (the basketball league allows at most 4 centers; `add_player`/`streaming_options` check it).
-  `matchupAcquisitionLimit` + `matchupLimitPerScoringPeriod` read like "1 add per day" but that league allows
-  several a day (confirmed by the user and its history): don't treat it as a rule. `rosterLocktimeType`
+  `matchupAcquisitionLimit` 1 + `matchupLimitPerScoringPeriod` true is NOT "1 add per day": it is a per-matchup
+  cap of 1 per day in the matchup that has NBA games, usable any day (several a day is fine). No-game days
+  (Thanksgiving, Christmas Eve, NBA Cup final, All-Star break) lower it: 7 in a full week, 5 or 6 in some.
+  Check the cap every week before planning pickups (confirmed by the user and the league's history). `rosterLocktimeType`
   FIRSTGAME_SCORINGPERIOD is why late moves take effect the next day.
 - Waiver claims: `pending_claims` lists the queue with ids; `cancel_claim` withdraws one (WAIVER +
   executionType CANCEL + relatedTransactionId). Several claims sharing one drop = only one can win.
