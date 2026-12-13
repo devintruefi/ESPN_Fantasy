@@ -1612,18 +1612,30 @@ class Hub:
             result["verified_in_espn"] = any(player_of(e).get("id") == pick["id"] for e in view2.roster_entries(me))
         return out | {"status": "SUBMITTED"} | result
 
-    def drop_player(self, league=None, player: str = "", confirm: bool = False) -> dict:
+    def drop_player(self, league=None, player: str = "", confirm: bool = False, activate: str | None = None) -> dict:
         h, view, me = self._write_context(league)
+        entries = view.roster_entries(me)
         try:
-            w = writes.find_on_roster(view, view.roster_entries(me), player)
+            w = writes.find_on_roster(view, entries, player)
+            a = writes.find_on_roster(view, entries, activate) if activate else None
         except writes.MoveError as e:
             raise UserError(str(e)) from None
         if ppe_of(w).get("lineupLocked"):
             raise UserError(f"{player_of(w).get('fullName')} is locked (game started) and can't be dropped right now.")
-        out = self._header(h, view) | {"team": view.team_label(me), "changes": [f"Drop: {player_of(w).get('fullName')}"]}
+        changes, moves = [f"Drop: {player_of(w).get('fullName')}"], []
+        if a is not None:
+            sport = view.sport
+            if a.get("lineupSlotId") != sport.ir_slot:
+                raise UserError(f"{player_of(a).get('fullName')} isn't in an IR slot.")
+            if player_of(a)["id"] == player_of(w)["id"]:
+                raise UserError("The player to activate can't be the one being dropped.")
+            moves = [(player_of(a)["id"], sport.ir_slot, sport.bench_slot)]
+            changes.append(f"{player_of(a).get('fullName')}: IR → BE (set_lineup can then start him)")
+        out = self._header(h, view) | {"team": view.team_label(me), "changes": changes}
         if not confirm:
             return out | {"status": self.PREVIEW_NOTE}
-        result = self._submit(h, writes.add_drop_payload(me, self.settings.swid, view.scoring_period, drop_id=player_of(w)["id"]))
+        payload = writes.drop_payload(me, self.settings.swid, view.scoring_period, player_of(w)["id"], moves)
+        result = self._submit(h, payload)
         return out | {"status": "SUBMITTED"} | result
 
     def _my_claims(self, h: LeagueHandle, view, me: int) -> tuple[list[dict], str]:

@@ -516,10 +516,12 @@ def build_server(hub: Hub | None = None) -> FastMCP:
     def drop_player(
         player: Annotated[str, Field(description="Player to release.")],
         league: LeagueArg = None,
+        activate: Annotated[str | None, Field(description="Optional player in an IR slot to move to the bench in the same transaction (the spot the drop frees).")] = None,
         confirm: ConfirmArg = False,
     ) -> str:
-        """Release a player from the user's roster. Preview first, then confirm."""
-        return run(lambda h: h.drop_player(league, player, confirm))
+        """Release a player from the user's roster, optionally bringing someone back from IR in the
+        same move. Preview first, then confirm."""
+        return run(lambda h: h.drop_player(league, player, confirm, activate))
 
     @mcp.tool(annotations=WRITE)
     def propose_trade(

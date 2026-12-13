@@ -63,6 +63,11 @@ def test_payload_shapes():
     assert p["memberId"] == SWID and p["executionType"] == "EXECUTE" and p["isLeagueManager"] is False
     fa = writes.add_drop_payload(1, SWID, 10, add_id=7, drop_id=8)
     assert fa["type"] == "FREEAGENT" and [i["type"] for i in fa["items"]] == ["ADD", "DROP"] and "bidAmount" not in fa
+    dr = writes.add_drop_payload(1, SWID, 10, drop_id=8)
+    assert dr["type"] == "ROSTER" and dr["items"] == [{"playerId": 8, "type": "DROP", "fromTeamId": 1}]
+    act = writes.drop_payload(1, SWID, 10, 8, [(9, 13, 12)])
+    assert act["type"] == "ROSTER" and [i["type"] for i in act["items"]] == ["LINEUP", "DROP"]
+    assert act["items"][0] == {"playerId": 9, "type": "LINEUP", "fromLineupSlotId": 13, "toLineupSlotId": 12}
     wv = writes.add_drop_payload(1, SWID, 10, add_id=7, waiver=True, bid=12)
     assert wv["type"] == "WAIVER" and wv["bidAmount"] == 12
     tr = writes.trade_payload(1, SWID, 10, 2, [5], [9], now_ms=1000)

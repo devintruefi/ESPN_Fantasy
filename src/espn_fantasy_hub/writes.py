@@ -60,7 +60,22 @@ def lineup_payload(team_id, swid, scoring_period, moves: list[tuple[int, int, in
     }
 
 
+def drop_payload(team_id, swid, scoring_period, drop_id, moves: list[tuple[int, int, int]] = ()) -> dict:
+    """Release a player without adding one. ESPN sends a bare drop as a ROSTER transaction (it refuses
+    FREEAGENT without an ADD). Lineup `moves` (playerId, fromSlot, toSlot) can ride along, which is how
+    the ESPN app brings a player back from IR into the spot the drop frees."""
+    return base_payload(team_id, swid, scoring_period) | {
+        "type": "ROSTER",
+        "items": [
+            {"playerId": pid, "type": "LINEUP", "fromLineupSlotId": frm, "toLineupSlotId": to}
+            for pid, frm, to in moves
+        ] + [{"playerId": drop_id, "type": "DROP", "fromTeamId": team_id}],
+    }
+
+
 def add_drop_payload(team_id, swid, scoring_period, add_id=None, drop_id=None, waiver=False, bid=None) -> dict:
+    if drop_id and not add_id and not waiver:
+        return drop_payload(team_id, swid, scoring_period, drop_id)
     items = []
     if add_id:
         items.append({"playerId": add_id, "type": "ADD", "toTeamId": team_id})
