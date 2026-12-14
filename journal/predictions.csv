@@ -54,3 +54,4 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-12-08,BB,title,2027,0.274,,,stress 0.173-0.427
 2026-12-08,BB,move,trade team 2: give Julius Randle; get Fred VanVleet+Collin Gillespie (drop Kris Murray),3.3,,,title +3.3..+6.9 pts (trade_analyzer; all 5 stress tests); medium; 3PM +12.6 AST +12.3 TO +6.2 vs REB -7.7 pts of category win %; best lineup by rater -1.3
 2026-12-08,BB,move,trade team 5: give Brook Lopez+Ja Morant; get Tyrese Maxey (alternative),2.7,,,"title +2.7..+5.9 pts (trade_analyzer; all 5 stress tests); low (lopsided in the app: they get 4.0 rater, give 11.4); FT% +7.4 STL +6.7 pts of category win %; frees a roster spot"
+2026-12-14,BB,matchup,matchup 9,0.64,,,live categories + games left; projected 5-4; last-15 form 0.554; Luka+Barrett OUT day 1
