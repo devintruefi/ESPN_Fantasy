@@ -1,8 +1,9 @@
 import datetime as dt
 import json
+import pytest
 
 from espn_fantasy_hub.config import LeagueConfig
-from espn_fantasy_hub.views import ProSchedule, player_of
+from espn_fantasy_hub.views import ProSchedule, find_split, player_of
 from espn_fantasy_hub.sports import BASKETBALL_SPORT
 
 from conftest import BASKETBALL_NOW, make_hub
@@ -115,7 +116,10 @@ def test_points_league_variant(basketball_data):
     assert p["fpts"]["season_avg"] == 25 and p["fpts"]["l15_avg"] == 30
     assert "categories" not in hub.league_settings()
     out = hub.lineup_check()
-    assert out.get("note") or out["value_metric"] == "15-day avg fpts"
+    if not out.get("note"):   # a game's expected fpts: half season (25), half last 15 days (30)
+        assert out["value_metric"] == "expected fpts this game"
+        healthy = [s for s in out["starters"] + out["bench"] if not s.get("injury")]
+        assert healthy and all(s["value"] == 27.5 for s in healthy)
 
 
 def test_matchup_total_split_prefers_null_tagged():
@@ -343,3 +347,68 @@ def test_lineup_history(basketball_hub):
     assert len(out["days"]) == 3
     t = out["totals"]
     assert t["games_started"] + t["unused_starting_spots"] == 10 * len(out["days"])
+
+
+def _live_matchup(data):
+    core = data["core"]
+    core["status"]["currentMatchupPeriod"] = 10
+    for m in core["schedule"]:
+        if m["matchupPeriodId"] >= 10:
+            m["winner"] = "UNDECIDED"
+    for m in data["scoreboard_10"]["schedule"]:
+        m["winner"] = "UNDECIDED"
+
+
+def test_game_values_weigh_categories_that_can_still_swing(basketball_data):
+    import copy
+    from espn_fantasy_hub import catseason
+    _live_matchup(basketball_data)
+    hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))
+    h = hub.handles()[0]
+    view = hub.view(h)
+    me = view.my_team_id
+    m = hub.category_season(h, view).m
+    raw = h.client.scoreboard(view.current_matchup_period, period)
+    lev = catseason.category_leverage(view, m, raw, me)
+    # more of a category never hurts, except turnovers; a category already decided barely counts
+    for c, w in lev["weights"].items():
+        assert (w <= 0) if c in m.low else (w >= 0), c
+        if lev["cats"][c] < 0.005 or lev["cats"][c] > 0.995:
+            assert abs(w) * m.sd[c] * 100 < 0.05, c
+    entries = view.roster_entries(me)
+    vals, basis = catseason.game_values(view, m, raw, me, period, entries)
+    assert basis["value"] == catseason.VALUE_WIN and len(basis["categories_that_matter_most"]) == 3
+    # a day-to-day tag counts the same player at his chance of playing
+    w = copy.deepcopy(next(e for e in entries if not view._injury(e, player_of(e))))
+    pid = player_of(w)["id"]
+    healthy = catseason.game_values(view, m, raw, me, period, [w])[0][pid]
+    w["playerPoolEntry"]["player"]["injuryStatus"] = "DAY_TO_DAY"
+    assert catseason.game_values(view, m, raw, me, period, [w])[0][pid] == pytest.approx(0.75 * healthy)
+    # a hot last 15 days raises the value of his next game in a category that still matters
+    best = max((c for c in m.cats if c not in m.low and c not in catseason.RATIO_PARTS), key=lambda c: lev["weights"][c])
+    w = copy.deepcopy(next(e for e in entries if not view._injury(e, player_of(e))))
+    before = catseason.game_values(view, m, raw, me, period, [w])[0][pid := player_of(w)["id"]]
+    stat_id = next(k for k in (find_split(player_of(w), 0, 2, view.season) or {}).get("averageStats", {})
+                   if view.sport.stat(k) == best)
+    find_split(player_of(w), 0, 2, view.season)["averageStats"][stat_id] += 10
+    assert catseason.game_values(view, m, raw, me, period, [w])[0][pid] > before
+    # a day after this matchup: no live categories, so the per-game G-score of the expected line
+    later = max(view.pro.period_date) - 1
+    assert catseason.game_values(view, m, raw, me, later, entries)[1]["value"] == catseason.VALUE_G
+
+
+def test_auto_lineup_preview_shows_game_values(basketball_data, monkeypatch):
+    _live_matchup(basketball_data)
+    hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))
+    hub.settings.allow_writes = True
+    hub.settings.swid = "{SWID}"
+    hub.settings.espn_s2 = "x"
+    try:
+        out = hub.set_lineup(auto=True)
+    except Exception as e:   # the fixture lineup may already be the best one
+        assert "Nothing to change" in str(e)
+        return
+    assert out["status"].startswith("PREVIEW")
+    assert out["value_basis"]["value"].startswith("win-%")
+    vals = list(out["game_values"].values())
+    assert vals == sorted(vals, reverse=True)

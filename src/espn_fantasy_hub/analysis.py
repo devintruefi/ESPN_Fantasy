@@ -42,12 +42,20 @@ def _value(view: LeagueView, wrap: dict, period: int) -> tuple[float | None, str
     return None, "player rater"
 
 
-def _player_state(view: LeagueView, entry: dict, period: int) -> dict:
+def _digits(label: str | None) -> int:
+    return 1 if label and label.endswith("pts") and "win-%" not in label else 2
+
+
+def _player_state(view: LeagueView, entry: dict, period: int, values: dict | None = None,
+                  values_label: str | None = None) -> dict:
     p = player_of(entry)
     ppe = ppe_of(entry)
     game = view.pro.game(p.get("proTeamId"), period)
     started = bool(game and game["start"] and game["start"] <= view.pro.now)
-    value, value_label = _value(view, entry, period)
+    if values is not None and values.get(p.get("id")) is not None:
+        value, value_label = values[p.get("id")], values_label
+    else:
+        value, value_label = _value(view, entry, period)
     if game is None:
         game_label = "BYE" if (view.is_football and view.pro.bye_week.get(p.get("proTeamId")) == period) else "no game"
     else:
@@ -92,7 +100,7 @@ def pickup_options(view: LeagueView, pool: list[dict], slot_id: int, period: int
         out.append(compact({
             "name": s["name"],
             "game": s["game"],
-            "value": rnd(s["value"], 2 if s["value_label"].endswith("rater") else 1),
+            "value": rnd(s["value"], _digits(s["value_label"])),
             "injury": s["injury"],
             "on_waivers": True if s["status"] == "WAIVERS" else None,
         }))
@@ -106,7 +114,7 @@ def _brief(s: dict) -> dict:
             "name": s["name"],
             "injury": s["injury"],
             "game": s["game"],
-            "value": rnd(s["value"], 2 if s["value_label"].endswith("rater") else 1),
+            "value": rnd(s["value"], _digits(s["value_label"])),
             "locked": True if s["locked"] else None,
         }
     )
@@ -115,9 +123,12 @@ def _brief(s: dict) -> dict:
 IR_ELIGIBLE = {"OUT", "INJURY_RESERVE", "SUSPENSION"}
 
 
-def lineup_check(view: LeagueView, team_id: int, entries: list[dict], period: int, day_word: str = "today") -> dict:
+def lineup_check(view: LeagueView, team_id: int, entries: list[dict], period: int, day_word: str = "today",
+                 values: dict | None = None, values_label: str | None = None, min_gain: float | None = None) -> dict:
+    """``values`` ({player id: value}, labelled ``values_label``) replaces the default per-player value
+    (basketball: the value of that day's game); ``min_gain`` is then the smallest upgrade worth a swap."""
     sport = view.sport
-    states = [_player_state(view, e, period) for e in entries]
+    states = [_player_state(view, e, period, values, values_label) for e in entries]
     starters = [s for s in states if sport.is_starting_slot(s["slot_id"])]
     bench = [s for s in states if s["slot_id"] == sport.bench_slot]
     ir = [s for s in states if s["slot_id"] == sport.ir_slot]
@@ -145,8 +156,7 @@ def lineup_check(view: LeagueView, team_id: int, entries: list[dict], period: in
     def describe(s: dict) -> str:
         if s["value"] is None:
             return s["name"]
-        digits = 2 if s["value_label"].endswith("rater") else 1
-        return f"{s['name']} ({s['value_label']} {rnd(s['value'], digits)})"
+        return f"{s['name']} ({s['value_label']} {rnd(s['value'], _digits(s['value_label']))})"
 
     # 1. Starters who won't (or might not) play.
     problems = []
@@ -202,7 +212,9 @@ def lineup_check(view: LeagueView, team_id: int, entries: list[dict], period: in
             issues.append(issue)
 
     # 3. Upgrades: healthy bench players projected well above a starter.
-    if view.is_football:
+    if min_gain is not None:
+        pass
+    elif view.is_football:
         min_gain = FOOTBALL_MIN_GAIN
     elif view.is_categories:
         min_gain = BASKETBALL_RATER_MIN_GAIN

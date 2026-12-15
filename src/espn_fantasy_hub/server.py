@@ -459,8 +459,10 @@ def build_server(hub: Hub | None = None) -> FastMCP:
         bench: NamesArg = None,
         moves: Annotated[dict[str, str] | None, Field(description="Explicit placements: {player name: slot}, e.g. {'Josh Allen': 'QB', 'X': 'IR'}.")] = None,
         days_ahead: Annotated[int, Field(description="Basketball: 0 = today's lineup, 1 = tomorrow, ...", ge=0, le=7)] = 0,
-        auto: Annotated[bool, Field(description="Basketball: start every healthy player with a game that day (best by value, "
-                                                "position-legal); ignores start/bench/moves.")] = False,
+        auto: Annotated[bool, Field(description="Basketball: start every healthy player with a game that day, position-legal; "
+                                                "on a crowded day the ones whose game is worth most (expected line for that game, "
+                                                "weighted by the categories this matchup can still swing; see game_values in the "
+                                                "reply); ignores start/bench/moves.")] = False,
         league: LeagueArg = None,
         confirm: ConfirmArg = False,
     ) -> str:

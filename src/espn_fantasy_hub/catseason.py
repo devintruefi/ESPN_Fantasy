@@ -25,7 +25,7 @@ from statistics import NormalDist
 
 from .catmodel import G_WEEK, LAMBDA, PRIOR_RATIO, RATIO_PARTS, CategoryModel, _phi
 from .sports import OUT_STATUSES
-from .views import LeagueView, compact, num, rnd
+from .views import LeagueView, compact, find_split, num, player_of, rnd
 
 _ND = NormalDist()
 
@@ -283,15 +283,16 @@ def rank_results(results: list[dict], top: int) -> list[dict]:
 
 # ---- the current matchup, from live category totals ---------------------------------------
 def _side_projection(view: LeagueView, m: CategoryModel, side: dict, wraps: list[dict],
-                     windows: dict | None = None, split: int = 0) -> tuple[dict, dict, int]:
-    """Projected end-of-matchup category values and their variance for one side."""
+                     windows: dict | None = None, split: int = 0) -> tuple[dict, dict, int, dict]:
+    """Projected end-of-matchup category values and their variance for one side, the games
+    left, and the projected final attempts behind each percentage category."""
     from .strategy import RAW, _cat_values, _period_raw, _remaining_production
 
     tid = side["teamId"]
     add, n_games, _ = _remaining_production(view, wraps, windows, split)
     cur, tot = _cat_values(side), _period_raw(side)
     act = [p for p in m.players if p["owner"] == tid and p["injury"] not in OUT_STATUSES] or m.players
-    pv, vv = {}, {}
+    pv, vv, att = {}, {}, {}
     for c in view.categories:
         name = c["name"]
         per_game_var = st.mean(p["var"][name] for p in act) if name in m.cats else 0.0
@@ -302,10 +303,11 @@ def _side_projection(view: LeagueView, m: CategoryModel, side: dict, wraps: list
             r = cur.get(str(c["id"]))
             pv[name] = ((r or 0.0) * cur_att + a_m) / (cur_att + a_a) if cur_att + a_a > 0 else (r or 0.0)
             vv[name] = n_games * per_game_var / max(cur_att + a_a, 1.0) ** 2
+            att[name] = max(cur_att + a_a, 1.0)
         else:
             pv[name] = (cur.get(str(c["id"])) or 0.0) + add.get(name, 0.0)
             vv[name] = n_games * per_game_var
-    return pv, vv, n_games
+    return pv, vv, n_games, att
 
 
 def _pair_odds(view: LeagueView, m: CategoryModel, a: tuple, b: tuple) -> tuple[float, dict[str, float]]:
@@ -348,6 +350,118 @@ def matchup_odds(view: LeagueView, m: CategoryModel, raw: dict, team_id, wraps: 
     theirs = _side_projection(view, m, opp, view.roster_entries(opp["teamId"]), None, split)
     win, q = _pair_odds(view, m, mine, theirs)
     return {"win": win, "cats": q, "you": mine[0], "opp": theirs[0], "games": mine[2], "opp_games": theirs[2]}
+
+
+# ---- one game's value, for daily lineups -----------------------------------------------
+RECENT_WEIGHT = 0.5     # a game's expected line: half season average, half last 15 days...
+RECENT_FULL_GP = 3      # ...at full weight once he has played 3 games in those 15 days
+PLAY_CHANCE = {"PROBABLE": 0.9, "DAY_TO_DAY": 0.75, "QUESTIONABLE": 0.6, "GAME_TIME_DECISION": 0.6,
+               "DOUBTFUL": 0.25}
+TIE_BREAK = 0.001       # per-game G-score, only to order players when no category can swing
+VALUE_WIN = "win-% points this matchup gains from his game"
+VALUE_G = "per-game G-score"
+
+
+def _blend(season: dict, recent: dict) -> dict[str, float]:
+    if not season.get("GP"):
+        return dict(recent) if recent.get("GP") else {}
+    w = RECENT_WEIGHT * min(1.0, (recent.get("GP") or 0.0) / RECENT_FULL_GP)
+    return {k: (1 - w) * season.get(k, 0.0) + w * recent.get(k, season.get(k, 0.0)) for k in set(season) | set(recent)}
+
+
+def game_line(view: LeagueView, wrap: dict) -> dict[str, float]:
+    """Expected box score for his next game: per-game season average blended with the last 15 days."""
+    p = player_of(wrap)
+
+    def avgs(split):
+        s = find_split(p, 0, split, view.season) or {}
+        return {view.sport.stat(k): (num(v) or 0.0) for k, v in (s.get("averageStats") or {}).items()}
+
+    return _blend(avgs(0), avgs(2))
+
+
+def category_leverage(view: LeagueView, m: CategoryModel, raw: dict | None, team_id) -> dict | None:
+    """How much one more unit of each category raises ``team_id``'s chance to win the current
+    matchup: (chance the category decides the matchup) x (how close it is, from the live totals
+    plus the games left). Percentages are per make above the team's projected rate. None when
+    there's no live matchup."""
+    g = view.find_matchup(raw, view.current_matchup_period, team_id) if raw else None
+    if not g:
+        return None
+    me, opp, _ = view._side(g, team_id)
+    if not opp.get("teamId"):
+        return None
+    mine = _side_projection(view, m, me, view.roster_entries(team_id))
+    theirs = _side_projection(view, m, opp, view.roster_entries(opp["teamId"]))
+    win, q = _pair_odds(view, m, mine, theirs)
+    most = view.scoring_type == "H2H_MOST_CATEGORIES"
+    weights = {}
+    for c in m.cats:
+        v = mine[1].get(c, 0.0) + theirs[1].get(c, 0.0)
+        if v <= 1e-9:
+            weights[c] = 0.0
+            continue
+        sd = math.sqrt(v) * LAMBDA
+        z = m.sign[c] * (mine[0].get(c, 0.0) - theirs[0].get(c, 0.0)) / sd
+        density = math.exp(-0.5 * z * z) / math.sqrt(2 * math.pi) / sd
+        if most:
+            pivot = (p_majority([1.0 if k == c else q[k] for k in m.cats])
+                     - p_majority([0.0 if k == c else q[k] for k in m.cats]))
+        else:
+            pivot = 1.0 / len(m.cats)
+        weights[c] = m.sign[c] * density * pivot / (mine[3].get(c, 1.0) if c in RATIO_PARTS else 1.0)
+    return {"weights": weights, "rate": {c: mine[0].get(c, 0.0) for c in RATIO_PARTS if c in m.cats},
+            "win": win, "cats": q}
+
+
+def _impact(c: str, line: dict, rate: dict) -> float:
+    if c in RATIO_PARTS:
+        mk, at = RATIO_PARTS[c]
+        return line.get(mk, 0.0) - rate.get(c, 0.0) * line.get(at, 0.0)
+    return line.get(c, 0.0)
+
+
+def game_values(view: LeagueView, m: CategoryModel, raw: dict | None, team_id, period: int,
+                wraps: list[dict]) -> tuple[dict, dict]:
+    """{player id: value of his game on ``period``} for ordering a daily lineup, and a note on the basis.
+
+    In the current matchup: the expected rise in the chance to win it from his game, in win-% points
+    (his expected line for that game times how much each category can still swing). Later days, or
+    no live matchup: the per-game G-score of that expected line. Day-to-day players count at their
+    chance of playing."""
+    from .views import end_of_week
+
+    days = view.pro.periods_between(view.pro.today, end_of_week(view.pro.today))
+    lev = category_leverage(view, m, raw, team_id) if period in days else None
+    known = {p["id"]: p for p in m.players}
+    out: dict = {}
+    for wrap in wraps:
+        p = player_of(wrap)
+        pid = p.get("id")
+        line = game_line(view, wrap)
+        if not line and pid in known:
+            line = _blend(known[pid]["avg"], known[pid]["l15"])
+        if not line:
+            out[pid] = None
+            continue
+        chance = PLAY_CHANCE.get(view._injury(wrap, p) or "", 1.0)
+        generic = sum(m.g_scores(m._per_game(line)).values())
+        if lev:
+            swing = sum(lev["weights"][c] * _impact(c, line, lev["rate"]) for c in m.cats)
+            out[pid] = chance * (100.0 * swing + TIE_BREAK * generic)
+        else:
+            out[pid] = chance * generic
+    line_note = (f"expected line for that game ({round(100 * (1 - RECENT_WEIGHT))}% season average, "
+                 f"{round(100 * RECENT_WEIGHT)}% last 15 days); day-to-day players count at "
+                 f"{round(100 * PLAY_CHANCE['DAY_TO_DAY'])}%")
+    if lev:
+        imp = {c: abs(lev["weights"][c]) * m.sd.get(c, 1.0) for c in m.cats}   # effect of a typical per-game spread
+        basis = {"value": VALUE_WIN, "how": line_note
+                 + ", weighted by how much each category can still swing",
+                 "categories_that_matter_most": sorted(imp, key=imp.get, reverse=True)[:3]}
+    else:
+        basis = {"value": VALUE_G, "how": line_note}
+    return out, basis
 
 
 # ---- season outlook ------------------------------------------------------------------

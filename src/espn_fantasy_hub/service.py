@@ -37,6 +37,15 @@ from .views import (
 )
 
 
+VALUE_POINTS = "expected fantasy points for that game"
+# lineup_check label and the smallest gain worth a bench-for-starter swap, per game-value basis
+GAME_VALUE_LABELS = {
+    catseason.VALUE_WIN: ("win-% pts this game", 0.25),
+    catseason.VALUE_G: ("per-game G-score", 0.75),
+    VALUE_POINTS: ("expected fpts this game", 3.0),
+}
+
+
 class UserError(Exception):
     """A problem with the request (unknown league/team/player)."""
 
@@ -582,7 +591,16 @@ class Hub:
             entries = view.roster_entries(tid, h.client.roster_for_period(period))
         entries = sorted(entries, key=view.slot_order)
         day_word = "today" if not days_ahead else ("tomorrow" if int(days_ahead) == 1 else f"on {view.pro.period_date.get(period, 'that day')}")
-        out = analysis.lineup_check(view, tid, entries, period, day_word)
+        values = label = gain = basis = None
+        if not view.is_football:   # same per-game values as set_lineup(auto=True), so the advice matches
+            try:
+                values, basis = self._game_values(h, view, tid, period, entries)
+                label, gain = GAME_VALUE_LABELS.get(basis["value"], (None, None))
+            except (EspnError, KeyError, ValueError, ZeroDivisionError):
+                values = basis = None
+        out = analysis.lineup_check(view, tid, entries, period, day_word, values if label else None, label, gain)
+        if basis and label:
+            out["value_basis"] = basis
         self._add_pickup_options(h, view, out["issues"], period)
         if any(i.get("free_agent_options") for i in out["issues"]):
             out["about_pickups"] = (
@@ -797,6 +815,31 @@ class Hub:
         self._worlds = {k: v for k, v in self._worlds.items() if time.monotonic() - v[0] < self.WORLD_TTL}
         self._worlds[key] = (time.monotonic(), season)
         return season
+
+    def _game_values(self, h: LeagueHandle, view: LeagueView, team_id, period: int,
+                     entries: list[dict]) -> tuple[dict, dict]:
+        """Basketball: what each player's game on ``period`` is worth, for ordering that day's lineup
+        (see ``catseason.game_values``; points leagues: expected fantasy points for that game)."""
+        if not view.is_categories:
+            out = {}
+            for e in entries:
+                p = player_of(e)
+                s_avg = num((find_split(p, 0, 0, view.season) or {}).get("appliedAverage"))
+                r_avg = num((find_split(p, 0, 2, view.season) or {}).get("appliedAverage"))
+                if s_avg is None and r_avg is None:
+                    out[p.get("id")] = None
+                    continue
+                w = catseason.RECENT_WEIGHT if (s_avg is not None and r_avg is not None) else (0.0 if r_avg is None else 1.0)
+                chance = catseason.PLAY_CHANCE.get(view._injury(e, p) or "", 1.0)
+                out[p.get("id")] = chance * ((1 - w) * (s_avg or 0.0) + w * (r_avg or 0.0))
+            return out, {"value": VALUE_POINTS,
+                         "how": "half season average, half last 15 days; day-to-day players at their chance of playing"}
+        season = self.category_season(h, view)
+        try:
+            raw = h.client.scoreboard(view.current_matchup_period, view.scoring_period) if not view.season_over else None
+        except EspnError:
+            raw = None
+        return catseason.game_values(view, season.m, raw, team_id, period, entries)
 
     def season_outlook(self, league=None, team=None) -> dict:
         h = self.resolve(league)
@@ -1510,12 +1553,14 @@ class Hub:
             period += int(days_ahead)
             entries = view.roster_entries(me, h.client.roster_for_period(period))
         future = period > view.scoring_period
+        values, basis = {}, None
         try:
             if auto:
                 if view.is_football:
                     raise writes.MoveError("auto lineups are for basketball days; use lineup_check's swaps for football.")
-                plan, steps, warnings = writes.auto_lineup(view, entries, period, lambda w: strategy.season_value(view, w),
-                                                           future=future)
+                values, basis = self._game_values(h, view, me, period, entries)
+                plan, steps, warnings = writes.auto_lineup(view, entries, period,
+                                                           lambda w: values.get(player_of(w).get("id")), future=future)
             else:
                 plan, steps, warnings = writes.plan_lineup(view, entries, start, bench, moves, future=future)
         except writes.MoveError as e:
@@ -1524,6 +1569,13 @@ class Hub:
         out: dict[str, Any] = self._header(h, view) | {"team": view.team_label(me), "lineup_for": when, "changes": steps}
         if warnings:
             out["warnings"] = warnings
+        if basis:
+            out["value_basis"] = basis
+            playing = [e for e in entries if view.pro.game(player_of(e).get("proTeamId"), period)
+                       and values.get(player_of(e).get("id")) is not None and e.get("lineupSlotId") != view.sport.ir_slot
+                       and view._injury(e, player_of(e)) not in OUT_STATUSES]
+            out["game_values"] = {player_of(e).get("fullName"): rnd(values[player_of(e).get("id")], 2)
+                                  for e in sorted(playing, key=lambda e: values[player_of(e).get("id")], reverse=True)}
         if not confirm:
             return out | {"status": self.PREVIEW_NOTE}
         result = self._submit(h, writes.lineup_payload(me, self.settings.swid, period, plan, future=future))
