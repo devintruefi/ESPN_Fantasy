@@ -78,13 +78,15 @@ def _player_state(view: LeagueView, entry: dict, period: int, values: dict | Non
     }
 
 
-def pickup_options(view: LeagueView, pool: list[dict], slot_id: int, period: int, limit: int = 3) -> list[dict]:
-    """Best available players eligible for slot_id who play in `period` and haven't started."""
+def pickup_options(view: LeagueView, pool: list[dict], slot_id: int, period: int, limit: int = 3,
+                   values: dict | None = None, values_label: str | None = None) -> list[dict]:
+    """Best available players eligible for slot_id who play in `period` and haven't started
+    (ranked by ``values`` when given: the same per-game values as the lineup)."""
     options = []
     for w in pool:
         if ppe_of(w).get("onTeamId"):
             continue
-        st = _player_state(view, w, period)
+        st = _player_state(view, w, period, values, values_label)
         if (
             slot_id not in st["eligible"]
             or not st["has_game"]

@@ -609,7 +609,7 @@ class Hub:
         out = analysis.lineup_check(view, tid, entries, period, day_word, values if label else None, label, gain)
         if basis and label:
             out["value_basis"] = basis
-        self._add_pickup_options(h, view, out["issues"], period)
+        self._add_pickup_options(h, view, out["issues"], period, tid if label else None, label)
         if any(i.get("free_agent_options") for i in out["issues"]):
             out["about_pickups"] = (
                 "Free agent options are streaming ideas only. A pickup needs a drop: only drop from the user's "
@@ -617,8 +617,10 @@ class Hub:
             )
         return self._header(h, view) | out
 
-    def _add_pickup_options(self, h: LeagueHandle, view: LeagueView, issues: list[dict], period: int) -> None:
-        """For holes the bench can't fill, suggest free agents who play then."""
+    def _add_pickup_options(self, h: LeagueHandle, view: LeagueView, issues: list[dict], period: int,
+                            tid=None, label: str | None = None) -> None:
+        """For holes the bench can't fill, suggest free agents who play then (basketball: ranked by the
+        same per-game value as the lineup when ``tid`` and ``label`` are given)."""
         needs = [i for i in issues if "_needs_pickup_slot" in i]
         if not needs:
             return
@@ -626,9 +628,17 @@ class Hub:
             pool = h.client.player_pool(period, limit=150).get("players") or []
         except EspnError:
             pool = []
+        values = None
+        if pool and tid is not None and label:
+            free = [w for w in pool if not ppe_of(w).get("onTeamId")]
+            try:
+                values, _ = self._game_values(h, view, tid, period, free)
+            except (EspnError, KeyError, ValueError, ZeroDivisionError):
+                values = None
         for issue in needs:
             slot_id = issue.pop("_needs_pickup_slot")
-            options = analysis.pickup_options(view, pool, slot_id, period) if pool else []
+            options = (analysis.pickup_options(view, pool, slot_id, period, values=values,
+                                               values_label=label if values else None) if pool else [])
             if options:
                 issue["free_agent_options"] = options
 
