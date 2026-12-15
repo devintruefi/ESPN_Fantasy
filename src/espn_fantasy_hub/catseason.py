@@ -444,6 +444,9 @@ def game_values(view: LeagueView, m: CategoryModel, raw: dict | None, team_id, p
         p = player_of(wrap)
         pid = p.get("id")
         status = view._injury(wrap, p)
+        if view.pro.by_team and not view.pro.game(p.get("proTeamId"), period):
+            out[pid] = None   # no game that day
+            continue
         proj = gl.get(pid, period, p.get("proTeamId"), status) if gl is not None else None
         if proj:
             line, chance = proj["line"], proj["play_chance"]

@@ -1463,12 +1463,17 @@ class Hub:
             "category_odds_now": {c: round(100 * base["cats"][c]) for c in m.cats},
             "best_pickups": rows[:top],
             "drop_season_value": rnd(season_value(view, drop_w), 2),
+            "pickups": view.adds_status(me),
             "notes": notes + [
                 "Win % = chance to win this matchup: categories so far plus expected production of games not yet "
-                f"started ({'last-15-day' if recent else 'season'} averages for every player on both teams, best players "
-                "each day up to your starting slots; positions ignored). It doesn't know about minutes a pickup takes "
-                "from your own players on the same NBA team, or about matchups: check those.",
-                "Roster position limits (e.g. most centers allowed) are respected; pickup limits are not checked.",
+                "started for every player on both teams (" + (
+                    "last-15-day averages" if recent
+                    else "season averages" if view.game_lines is None or not view.game_lines.available
+                    else "each game's expected line from the game model: minutes with teammates out, back-to-backs, "
+                         "opponent, chance of playing") + "; best players each day up to your starting slots; "
+                "positions ignored). It doesn't know about minutes a pickup takes from your own players on the "
+                "same NBA team: check those.",
+                "Roster position limits (e.g. most centers allowed) are respected; check pickups left before acting.",
             ],
         })
 

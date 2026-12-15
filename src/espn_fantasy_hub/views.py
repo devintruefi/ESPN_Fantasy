@@ -489,9 +489,29 @@ class LeagueView:
         if not limit:
             return {"pickups_this_matchup": used} if used else None
         out = {"limit": f"{limit} per {per}", "pickups_this_matchup": used}
-        if per == "matchup":
-            out["pickups_left_this_matchup"] = max(0, limit - used)
+        cap = self.matchup_add_cap()
+        if cap is not None:
+            if per == "day":   # ESPN's per-scoring-period cap is a per-matchup total, usable any day
+                out["limit"] = (f"{cap} this matchup ({limit} per game day; use them any day, "
+                                f"several in one day is fine)")
+            out["pickups_left_this_matchup"] = max(0, cap - used)
         return out
+
+    def matchup_add_cap(self) -> int | None:
+        """Pickups allowed in the current matchup. With ESPN's per-scoring-period setting the cap is the
+        limit times this matchup week's days that have pro games (a full week = 7; no-game days lower it).
+        None when unsure (a matchup spanning several weeks)."""
+        limit, per = self.add_limit()
+        if not limit:
+            return None
+        if per == "matchup":
+            return limit
+        if len(self.matchup_periods.get(self.current_matchup_period) or [None]) != 1:
+            return None
+        today = self.pro.today
+        start = today - dt.timedelta(days=today.weekday())
+        days = [p for p in self.pro.periods_between(start, end_of_week(today)) if self.pro.first_start(p) is not None]
+        return limit * len(days) if days else None
 
     def _football_summary(self, scoring: dict) -> str:
         pts = {i.get("statId"): (i.get("points") or 0) for i in scoring.get("scoringItems") or []}

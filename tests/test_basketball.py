@@ -133,6 +133,13 @@ def test_matchup_total_split_prefers_null_tagged():
 
 
 def test_tomorrow_wording_and_limits(basketball_data):
+    import copy
+    two_week = copy.deepcopy(basketball_data)
+    hub, period = _in_season_hub(two_week, dt.date(2023, 1, 10))
+    # a matchup spanning two weeks: unsure how ESPN counts, so just echo the setting
+    assert hub.lineup_check()["pickups"]["limit"] == "1 per day"
+    sched = basketball_data["core"]["settings"]["scheduleSettings"]
+    sched["matchupPeriods"] = {k: [int(k)] for k in sched["matchupPeriods"]}
     hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))
     out = hub.lineup_check(days_ahead=1)
     assert all("today" not in i["problem"] for i in out["issues"])
@@ -140,7 +147,9 @@ def test_tomorrow_wording_and_limits(basketball_data):
         "no game" in i["problem"] for i in out["issues"])
     s = hub.league_settings()
     assert s["waivers_and_free_agents"]["add_limit"].startswith("ESPN setting says 1 per day")
-    assert out["pickups"]["limit"] == "1 per day"
+    # ESPN's "1 per scoring period" is a per-matchup total: 1 x the week's days with NBA games
+    assert out["pickups"]["limit"].startswith("7 this matchup (1 per game day")
+    assert out["pickups"]["pickups_left_this_matchup"] == 7 - out["pickups"]["pickups_this_matchup"]
 
 
 def test_daily_pickup_options_play_that_day(basketball_data):
