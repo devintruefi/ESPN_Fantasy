@@ -84,6 +84,9 @@ _SEASON_CACHE = _TTLCache()
 # Shared by every league of the sport: the NFL's projections don't depend on the league.
 PUBLIC_PLAYERS_URL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/{game}/seasons/{season}/players"
 TTL_PROJ = 3600
+TTL_LOGS = 1800          # basketball game logs: refresh every 30 minutes
+GAME_LOG_DAYS = 45       # scoring periods of game logs (the model weights the last ~20 team games)
+PRO_TEAMS = 30
 _PROJ_CACHE: dict[tuple, tuple[float, frozenset, dict]] = {}
 
 
@@ -298,6 +301,37 @@ class LeagueClient:
                 _PROJ_CACHE[(self.sport.game, self.season, pid)] = (stamp, frozenset(weeks), by_week)
                 out[pid] = {w: by_week[w] for w in weeks if w in by_week}
         return out
+
+    def game_logs(self) -> list[dict] | None:
+        """Basketball: every active pro player's game-by-game lines for the last GAME_LOG_DAYS scoring
+        periods, from ESPN's public player feed (one request per pro team, in parallel; ~12 MB).
+        None when the feed is unavailable."""
+        key = ("gamelogs", self.sport.game, self.season)
+        url = PUBLIC_PLAYERS_URL.format(game=self.sport.game, season=self.season)
+
+        def fetch(team):
+            flt = {"filterActive": {"value": True}, "filterProTeamIds": {"value": [team]},
+                   "filterStatsForTopScoringPeriodIds": {"value": GAME_LOG_DAYS,
+                                                         "additionalValue": [f"00{self.season}"]}}
+            try:
+                r = http.session().get(url, params={"view": "kona_playercard"}, timeout=25, headers={
+                    "X-Fantasy-Filter": json.dumps(flt), "X-Fantasy-Platform": "kona-PROD",
+                    "X-Fantasy-Source": "kona"})
+                return r.json() if r.status_code == 200 else None
+            except (requests.exceptions.RequestException, ValueError):
+                return None
+
+        def load():
+            with ThreadPoolExecutor(max_workers=10) as pool:
+                res = list(pool.map(fetch, range(1, PRO_TEAMS + 1)))
+            if sum(r is None for r in res) > 3:
+                return None
+            return [p for r in res if r for p in r]
+
+        value = _SEASON_CACHE.get_or_load(key, TTL_LOGS, load)
+        if value is None:
+            _SEASON_CACHE._data.pop(key, None)
+        return value
 
     def clear(self) -> None:
         self._cache.clear()

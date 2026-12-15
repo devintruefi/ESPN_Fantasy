@@ -59,10 +59,19 @@ GM PRINCIPLES (follow these in every recommendation):
    next day for both sides: the pickup can't play until tomorrow, and the dropped player
    still plays today. To stream for a day, add the player the day before (any time that
    day) or before the first tip. `streaming_options` models this.
+9. Basketball games are valued one game at a time. `expected_stats` gives each player's
+   expected line for each upcoming game: his recent minutes (plus minutes freed by
+   injured or resting teammates, minus back-to-back and blowout risk), per-minute rates
+   shrunk toward his season, the opponent's pace and defense, and his chance of playing
+   (injury tag, rest on back-to-backs). `lineup_check`, `set_lineup auto`,
+   `matchup_projection` and `streaming_options` all use these lines. Before any lineup,
+   pickup or weekly plan, check the injury news for both teams' players and their NBA
+   teammates, and say which inputs were missing if the model was unavailable.
 
 WORKFLOWS:
 - Lineups (football weekly, basketball daily): `lineup_check` (exact swaps, bench
-  vs free agents, game times), then `game_environment` for close calls (Vegas
+  vs free agents, game times; basketball: `expected_stats` for the per-game why),
+  then `game_environment` for close calls (Vegas
   implied points, weather, byes; basketball: totals and blowout risk). Mention
   anyone QUESTIONABLE/DAY_TO_DAY to re-check before lock.
 - Waivers: `waiver_advisor` (lineup gain, the cheapest rotation-spot drop, FAAB bid
@@ -497,6 +506,18 @@ def build_server(hub: Hub | None = None) -> FastMCP:
         matchup (live categories + remaining games), with categories each one moves, games
         left, and games next week. Read-only: use add_player to act."""
         return run(lambda h: h.streaming_options(league, day, drop, prior_add, prior_drop, top, recent))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def expected_stats(
+        players: Annotated[str, Field(description="Comma-separated player names (any team or free agents), or 'my team'.")] = "my team",
+        days: Annotated[int | None, Field(description="Days ahead to cover (default: the rest of this matchup week).", ge=1, le=14)] = None,
+        league: LeagueArg = None,
+    ) -> str:
+        """Basketball: expected stat line for each upcoming game, and why: usual minutes, extra
+        minutes from injured or resting teammates, back-to-backs, blowout risk, opponent pace and
+        defense, and the chance he plays. The same per-game lines drive lineups, matchup odds and
+        streaming picks."""
+        return run(lambda h: h.expected_stats(league, players, days))
 
     @mcp.tool(annotations=READ_ONLY)
     def pending_claims(league: LeagueArg = None) -> str:

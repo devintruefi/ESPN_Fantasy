@@ -14,7 +14,7 @@ from typing import Any
 
 from pathlib import Path
 
-from . import analysis, catmodel, catseason, external, ffmodel, insights, intel, projections, strategy, trades, writes
+from . import analysis, catmodel, catseason, external, ffmodel, insights, intel, nbaproj, projections, strategy, trades, writes
 from .config import LeagueConfig, Settings
 from .discovery import discover
 from .espn import EspnError, LeagueClient, LeagueNotFound
@@ -37,6 +37,9 @@ from .views import (
 )
 
 
+BACKTEST_NOTE = ("Backtested on 5,200 player-games this season: about 10% closer than season averages on minutes "
+                 "and 2-3% closer on the stat line (last-15-day averages alone do worse than the season). Single "
+                 "games stay noisy: points miss by about 6 in a typical game.")
 VALUE_POINTS = "expected fantasy points for that game"
 # lineup_check label and the smallest gain worth a bench-for-starter swap, per game-value basis
 GAME_VALUE_LABELS = {
@@ -191,7 +194,12 @@ class Hub:
                 pos_ratings = (raw.get("positionAgainstOpponent") or {}).get("positionalRatings") or {}
             except EspnError:
                 pos_ratings = None
-        return LeagueView(h.sport, core, my_team_id=h.my_team_id(core), pro=pro, pos_ratings=pos_ratings, tz=self.tz)
+        view = LeagueView(h.sport, core, my_team_id=h.my_team_id(core), pro=pro, pos_ratings=pos_ratings, tz=self.tz)
+        if not view.is_football and view.is_categories and hasattr(h.client, "game_logs"):
+            # fetched only when a tool first needs an expected game line (then cached 30 minutes)
+            view.game_lines = nbaproj.GameLines(h.client.game_logs, h.sport.stat, view.season, pro.game,
+                                                view.scoring_period)
+        return view
 
     def _team(self, view: LeagueView, team) -> int:
         tid = view.find_team(team)
@@ -1214,6 +1222,78 @@ class Hub:
         tid = self._team(view, team)
         raw = h.client.scoreboard(view.current_matchup_period, view.scoring_period)
         return self._header(h, view) | {"period": view.period_label()} | strategy.matchup_projection(view, raw, tid)
+
+    def expected_stats(self, league=None, players: str = "", days: int | None = None) -> dict:
+        """Basketball: each player's expected line for every upcoming game (default: the rest of this
+        matchup week), with what drives it: usual minutes, extra minutes from teammates out,
+        back-to-backs, opponent pace, and his chance of playing."""
+        from .views import end_of_week
+
+        h = self.resolve(league)
+        view = self.view(h)
+        if view.is_football:
+            raise UserError("expected_stats is for basketball (football uses ESPN's weekly projections).")
+        gl = view.game_lines
+        if gl is None:
+            if not hasattr(h.client, "game_logs"):
+                raise UserError("Game logs aren't available for this league.")
+            gl = nbaproj.GameLines(h.client.game_logs, h.sport.stat, view.season, view.pro.game, view.scoring_period)
+        head = self._header(h, view)
+        if not gl.available:
+            return head | {"note": f"The game model is unavailable right now ({gl.error}). Try again shortly."}
+        owned = {player_of(w).get("id"): (tid, w) for tid in view.teams for w in view.roster_entries(tid)}
+        names = [n.strip() for n in (players or "").split(",") if n.strip()]
+        picks, notes = [], []
+        if not names or [n.lower() for n in names] in (["my team"], ["me"], ["mine"]):
+            if view.my_team_id is None:
+                raise UserError("Name the players, or set up your team so 'my team' works.")
+            picks = [player_of(w) for w in view.roster_entries(view.my_team_id)]
+        else:
+            for n in names[:15]:
+                pick, matches = pick_player(n, h.client.player_index(), h.sport.pro_team)
+                if pick is None:
+                    notes.append(f"{n!r}: " + ("no match" if not matches else "several matches: " + ", ".join(
+                        f"{m.get('fullName')} ({h.sport.pro_team(m.get('proTeamId'))})" for m in matches[:4])))
+                    continue
+                picks.append(pick)
+        start = view.pro.today
+        end = end_of_week(start) if days is None else start + dt.timedelta(days=max(1, min(days, 14)) - 1)
+        periods = view.pro.periods_between(start, end)
+        rows = []
+        for p in picks:
+            pid, team = p.get("id"), p.get("proTeamId")
+            tid, wrap = owned.get(pid, (None, None))
+            status = view._injury(wrap, player_of(wrap)) if wrap else gl._status.get(pid)
+            status = None if status in ("ACTIVE", None) else status
+            games = []
+            for d in periods:
+                g = view.pro.game(team, d)
+                if not g or (g["start"] is not None and g["start"] <= view.pro.now):
+                    continue
+                proj = gl.get(pid, d, team, status)
+                row = {"date": str(view.pro.period_date.get(d)), "game": view.pro.matchup_label(g)}
+                if not proj:
+                    games.append(row | {"note": "no recent games to project from"})
+                    continue
+                ln = proj["line"]
+                row |= {
+                    "play_chance": rnd(proj["play_chance"], 2),
+                    "minutes": rnd(proj["minutes"], 1),
+                    "usual_minutes": rnd(proj["base_minutes"], 1),
+                    "line": {k: rnd(ln[k], 1) for k in ("PTS", "REB", "AST", "STL", "BLK", "3PM", "TO")} | {
+                        "FG%": rnd(ln["FGM"] / ln["FGA"], 3) if ln["FGA"] else None, "FGA": rnd(ln["FGA"], 1),
+                        "FT%": rnd(ln["FTM"] / ln["FTA"], 3) if ln["FTA"] else None, "FTA": rnd(ln["FTA"], 1)},
+                }
+                row |= {k: v for k, v in proj["notes"].items() if k != "opponent_pace"}
+                pace = proj["notes"].get("opponent_pace")
+                if pace and abs(pace - 1) >= 0.015:
+                    row["pace"] = f"{(pace - 1) * 100:+.0f}% possessions vs his usual"
+                games.append(row)
+            rows.append({"player": p.get("fullName"), "team": h.sport.pro_team(team),
+                         "fantasy_team": view.team_name(tid) if tid is not None else "free agent",
+                         "status": status or "healthy", "games": games})
+        return head | {"players": rows, "notes": notes or None, "how": catseason.GAME_MODEL_NOTE,
+                       "accuracy": BACKTEST_NOTE}
 
     def streaming_options(self, league=None, day: int = 0, drop: str | None = None,
                           prior_add: str | None = None, prior_drop: str | None = None, top: int = 10,

@@ -24,9 +24,22 @@ MCP server for ESPN fantasy football + basketball. Python 3.10+, built on
 - ESPN sometimes sends stats as text: use `views.num()` before arithmetic.
 - espn-api's football stat map has duplicate names (61 is receiving yards *per game*); see `FOOTBALL_STAT_FIXES`.
 - Basketball day math uses US Eastern (`ESPN_TZ`); display uses the configured time zone.
-- Daily lineups (`set_lineup auto`, `lineup_check`) value each player's game, not his season: expected line
-  (half season, half last 15 days; day-to-day x0.75) weighted by how much each category can still swing
-  this matchup (`catseason.game_values`, in win-% points). Days past this matchup use the line's G-score.
+- Basketball is valued one GAME at a time (`nbaproj.py`, user's standing rule). Each game's expected line =
+  chance he plays x expected minutes x per-minute rates x environment:
+  - minutes: recent (recency-weighted), plus minutes freed by rotation teammates who are out (injury tag in
+    ESPN's feed, faded for later days; a healthy-tagged player who sat 3 straight counts 50% out), minus
+    back-to-back and blowout risk;
+  - rates: recent per-minute volume shrunk toward his season; shooting % shrunk toward season then league;
+  - environment: opponent pace and per-category defense;
+  - chance: injury status (`status_chance`, fades with days ahead) and his own rest rate on back-to-backs.
+  `view.game_lines` (`GameLines`, lazy, 30-min cached feed) feeds `catseason.game_values` (daily lineups:
+  line weighted by how much each category can still swing this matchup, in win-% points),
+  `strategy._remaining_production` (matchup odds, `streaming_options`, `matchup_projection`) and the
+  `expected_stats` tool. If the feed fails, everything falls back to season/last-15 averages and says so.
+  Retune with `tests/tools/backtest_nbaproj.py` (backtest before changing any tunable; keep what wins).
+- Before any basketball lineup, pickup or weekly plan, check: the pickup cap for this matchup, both teams'
+  injury tags AND their NBA teammates' (who's out changes minutes), back-to-backs, game times vs the
+  first tip (late moves count tomorrow), and `expected_stats` for the close calls. Say what was missing.
 - `lineupLocked` describes the current scoring period only; future days use game start times.
 - Moves are always preview-first (`confirm=false`) and gated by `ESPN_ALLOW_WRITES`.
 - GM rules: objective = playoff odds under 90%, else title; starters only; a "clear win" helps in every

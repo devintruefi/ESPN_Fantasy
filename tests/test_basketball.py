@@ -397,6 +397,53 @@ def test_game_values_weigh_categories_that_can_still_swing(basketball_data):
     assert catseason.game_values(view, m, raw, me, later, entries)[1]["value"] == catseason.VALUE_G
 
 
+class _StubLines:
+    """Stands in for nbaproj.GameLines: a fixed expected line per player id."""
+    error = None
+
+    def __init__(self, lines, chance=1.0):
+        self.lines, self.chance, self.asked = lines, chance, []
+
+    def get(self, pid, period, team=None, status=None):
+        self.asked.append((pid, period))
+        ln = self.lines.get(pid)
+        return {"line": ln, "play_chance": self.chance, "notes": {}} if ln else None
+
+
+def test_game_lines_drive_lineup_values_and_matchup_odds(basketball_data):
+    from espn_fantasy_hub import catseason
+    from espn_fantasy_hub.strategy import _season_avgs
+    _live_matchup(basketball_data)
+    hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))
+    h = hub.handles()[0]
+    view = hub.view(h)
+    assert view.game_lines is not None            # attached for category leagues...
+    me = view.my_team_id
+    m = hub.category_season(h, view).m
+    raw = h.client.scoreboard(view.current_matchup_period, period)
+    entries = view.roster_entries(me)
+    vals, basis = catseason.game_values(view, m, raw, me, period, entries)
+    assert "game model unavailable" in basis["how"]   # ...and falls back when the feed is missing
+    before = catseason.matchup_odds(view, m, raw, me)["win"]
+    # every one of my players expected to double his usual line: values and odds rise
+    doubled = {player_of(e)["id"]: {k: 2 * v for k, v in _season_avgs(view, e).items()} for e in entries}
+    view.game_lines = _StubLines(doubled)
+    vals2, basis2 = catseason.game_values(view, m, raw, me, period, entries)
+    assert basis2["how"].startswith(catseason.GAME_MODEL_NOTE)
+    assert catseason.matchup_odds(view, m, raw, me)["win"] > before
+    # a player the model expects to sit counts for nothing
+    pid = player_of(entries[0])["id"]
+    view.game_lines = _StubLines({pid: doubled[pid]}, chance=0.0)
+    assert catseason.game_values(view, m, raw, me, period, entries[:1])[0][pid] == 0.0
+
+
+def test_expected_stats_says_when_the_model_is_unavailable(basketball_data):
+    _live_matchup(basketball_data)
+    hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))
+    out = hub.expected_stats()
+    assert "unavailable" in out["note"]
+
+
 def test_auto_lineup_preview_shows_game_values(basketball_data, monkeypatch):
     _live_matchup(basketball_data)
     hub, period = _in_season_hub(basketball_data, dt.date(2023, 1, 10))

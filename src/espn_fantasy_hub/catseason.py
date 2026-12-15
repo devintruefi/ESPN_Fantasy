@@ -360,6 +360,9 @@ PLAY_CHANCE = {"PROBABLE": 0.9, "DAY_TO_DAY": 0.75, "QUESTIONABLE": 0.6, "GAME_T
 TIE_BREAK = 0.001       # per-game G-score, only to order players when no category can swing
 VALUE_WIN = "win-% points this matchup gains from his game"
 VALUE_G = "per-game G-score"
+GAME_MODEL_NOTE = ("expected line for that game from the game model: recent minutes adjusted for teammates "
+                   "out, back-to-backs and blowout risk; per-minute rates shrunk toward his season; opponent "
+                   "pace and defense; times his chance of playing (injury status, rest on back-to-backs)")
 
 
 def _blend(season: dict, recent: dict) -> dict[str, float]:
@@ -434,26 +437,41 @@ def game_values(view: LeagueView, m: CategoryModel, raw: dict | None, team_id, p
     days = view.pro.periods_between(view.pro.today, end_of_week(view.pro.today))
     lev = category_leverage(view, m, raw, team_id) if period in days else None
     known = {p["id"]: p for p in m.players}
+    gl = view.game_lines
     out: dict = {}
+    modeled = 0
     for wrap in wraps:
         p = player_of(wrap)
         pid = p.get("id")
-        line = game_line(view, wrap)
-        if not line and pid in known:
-            line = _blend(known[pid]["avg"], known[pid]["l15"])
+        status = view._injury(wrap, p)
+        proj = gl.get(pid, period, p.get("proTeamId"), status) if gl is not None else None
+        if proj:
+            line, chance = proj["line"], proj["play_chance"]
+            modeled += 1
+        else:
+            line = game_line(view, wrap)
+            if not line and pid in known:
+                line = _blend(known[pid]["avg"], known[pid]["l15"])
+            chance = PLAY_CHANCE.get(status or "", 1.0)
         if not line:
             out[pid] = None
             continue
-        chance = PLAY_CHANCE.get(view._injury(wrap, p) or "", 1.0)
         generic = sum(m.g_scores(m._per_game(line)).values())
         if lev:
             swing = sum(lev["weights"][c] * _impact(c, line, lev["rate"]) for c in m.cats)
             out[pid] = chance * (100.0 * swing + TIE_BREAK * generic)
         else:
             out[pid] = chance * generic
-    line_note = (f"expected line for that game ({round(100 * (1 - RECENT_WEIGHT))}% season average, "
-                 f"{round(100 * RECENT_WEIGHT)}% last 15 days); day-to-day players count at "
-                 f"{round(100 * PLAY_CHANCE['DAY_TO_DAY'])}%")
+    if modeled:
+        line_note = GAME_MODEL_NOTE
+        if modeled < len(wraps):
+            line_note += "; players without game logs use season/last-15 averages"
+    else:
+        line_note = (f"expected line for that game ({round(100 * (1 - RECENT_WEIGHT))}% season average, "
+                     f"{round(100 * RECENT_WEIGHT)}% last 15 days); day-to-day players count at "
+                     f"{round(100 * PLAY_CHANCE['DAY_TO_DAY'])}%")
+        if gl is not None and gl.error:
+            line_note += f" (game model unavailable: {gl.error})"
     if lev:
         imp = {c: abs(lev["weights"][c]) * m.sd.get(c, 1.0) for c in m.cats}   # effect of a typical per-game spread
         basis = {"value": VALUE_WIN, "how": line_note

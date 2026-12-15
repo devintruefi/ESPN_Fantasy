@@ -511,6 +511,8 @@ def _remaining_production(view: LeagueView, wraps: list[dict],
     sums: dict[str, float] = {}
     games_used = 0
     day_notes = []
+    # game-level expected lines (basketball categories; the stress tests' recent-form splits keep averages)
+    gl = view.game_lines if (view.is_categories and not split) else None
     for d in days:
         playing = []
         for w in pool:
@@ -531,6 +533,13 @@ def _remaining_production(view: LeagueView, wraps: list[dict],
                 "sitting": [player_of(w).get("fullName") for w in playing[starters:]],
             })
         for w in used:
+            p = player_of(w)
+            proj = (gl.get(p.get("id"), d, p.get("proTeamId"), view._injury(w, p)) if gl is not None else None)
+            if proj:   # expected line for this game, at his chance of playing
+                q = proj["play_chance"]
+                for k, v in proj["line"].items():
+                    sums[k] = sums.get(k, 0.0) + q * v
+                continue
             for k, v in _season_avgs(view, w, split).items():
                 sums[k] = sums.get(k, 0.0) + v
     return sums, games_used, day_notes

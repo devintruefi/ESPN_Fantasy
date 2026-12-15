@@ -91,6 +91,11 @@ class FakeClient:
                     take(e["playerPoolEntry"]["player"])
         return out
 
+    def game_logs(self):
+        """ESPN's public per-game feed (not saved for the fixture season: the model falls back)."""
+        self.calls.append(("game_logs",))
+        return self.d.get("game_logs")
+
     def positional_ratings(self, scoring_period):
         return self.d.get("pos_ratings", {})
 

@@ -236,6 +236,8 @@ class LeagueView:
         self.core = core
         self.tz = tz
         self.pro = pro or ProSchedule(None, sport, tz)
+        # basketball categories: nbaproj.GameLines (expected line per player per game), set by the Hub
+        self.game_lines = None
         self.pos_ratings = pos_ratings or {}
         s = core.get("settings") or {}
         st = core.get("status") or {}
