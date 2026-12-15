@@ -54,6 +54,8 @@ def _player_state(view: LeagueView, entry: dict, period: int, values: dict | Non
     started = bool(game and game["start"] and game["start"] <= view.pro.now)
     if values is not None and values.get(p.get("id")) is not None:
         value, value_label = values[p.get("id")], values_label
+    elif values is not None and game is None and not view.is_football:
+        value, value_label = None, values_label   # no game that day: nothing to value
     else:
         value, value_label = _value(view, entry, period)
     if game is None:
