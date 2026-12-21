@@ -69,3 +69,4 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-12-15,BB,title,2027,0.232,,,stress 0.138-0.281
 2026-12-15,BB,move,trade team 4: give Ace Bailey+Julius Randle; get Scottie Barnes,1.9,,,title +1.9..+4.8 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +6.0 AST +5.2 BLK +3.8 STL +3.5 vs FT% -6.4 REB -5.0 pts of category win %; team 4 (seed 6) playoffs +0.2..+3.4
 2026-12-15,BB,move,trade team 2: give Julius Randle; get Fred VanVleet+Collin Gillespie (drop Danny Wolf) (alternative; repeat of 12-08),1.0,,,title +1.0..+3.1 pts (trade_analyzer; all 5 stress tests); low-medium; both DAY_TO_DAY; REB -18.6 PTS -6.4 vs TO +13.9 AST +10.6 STL +10.4
+2026-12-21,BB,matchup,matchup 10,0.91,,,live categories + games left; projected 8-1; logged before the first tip
