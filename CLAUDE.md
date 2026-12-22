@@ -66,7 +66,18 @@ MCP server for ESPN fantasy football + basketball. Python 3.10+, built on
 - Scheduled briefings and the decision journal live on the `gm-journal` branch (no deploys from it).
 - Never commit secrets (`.env*`, `.vercel/`, config.toml are gitignored). `/health` shows yes/no only.
 
+## Working on the code
+- Change only what the task needs, with the least code that does it.
+- Work on a branch and open a pull request, because `main` is live. Merge when the checks pass and the user says
+  go. Scheduled briefings are the exception: they commit straight to `gm-journal`, never to `main`.
+- This repo is public. No league, team or manager names, no account ids, no keys, in any file or commit.
+- Ask the user first: anything that changes how moves are sent to ESPN or who can reach the server.
+- When to use each skill: @.claude/superpowers.md
+- This file loads in every session. Keep it under 200 lines and put long explanations in `docs/`.
+  `scripts/check_claude_setup.py` fails when it gets too big.
+
 ## Test / deploy
+- Set up once: `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'`. CI runs the same tests on every pull request.
 - `.venv/bin/pytest` (all offline). Fixtures: `tests/fixtures/*.json.gz`, refreshed with `tests/tools/capture_fixtures.py`.
 - Pushing to `main` auto-deploys via the linked Vercel project (Python preset, entry `app.py`).
 - Live check: `GET /health`, then MCP at `/mcp/<MCP_ACCESS_TOKEN>` (Streamable HTTP, JSON responses, POST only).
