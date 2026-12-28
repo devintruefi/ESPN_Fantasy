@@ -80,3 +80,4 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-12-22,BB,title,2027,0.116,,,stress 0.106-0.369
 2026-12-22,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis,2.4,,,title +2.4..+5.0 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +18.6 BLK +15.4 REB +12.0 vs AST -12.2 PTS -11.2 3PM -8.8 pts of category win %; repeat of 12-01
 2026-12-22,BB,move,trade team 6: give Ace Bailey+Ja Morant; get Bam Adebayo (alternative),1.3,,,title +1.3..+2.7 pts (trade_analyzer; all 5 stress tests); low; frees a roster spot; they give more rater than they get (9.9 vs 7.0) so expect a no
+2026-12-28,BB,matchup,matchup 11,0.51,,,live categories + games left; projected 5-4; logged before the first tip
