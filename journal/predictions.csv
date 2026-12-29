@@ -69,15 +69,25 @@ made_on,league,kind,subject,prob,outcome,graded_on,note
 2026-12-15,BB,title,2027,0.232,,,stress 0.138-0.281
 2026-12-15,BB,move,trade team 4: give Ace Bailey+Julius Randle; get Scottie Barnes,1.9,skipped,2026-12-22,title +1.9..+4.8 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +6.0 AST +5.2 BLK +3.8 STL +3.5 vs FT% -6.4 REB -5.0 pts of category win %; team 4 (seed 6) playoffs +0.2..+3.4; not made (Ace Bailey and Randle still rostered); won matchup 9 7-2 anyway; title 23.2->11.6
 2026-12-15,BB,move,trade team 2: give Julius Randle; get Fred VanVleet+Collin Gillespie (drop Danny Wolf) (alternative; repeat of 12-08),1.0,skipped,2026-12-22,title +1.0..+3.1 pts (trade_analyzer; all 5 stress tests); low-medium; both DAY_TO_DAY; REB -18.6 PTS -6.4 vs TO +13.9 AST +10.6 STL +10.4; not made (Randle still rostered); team 2 dropped Gillespie on 12-21 so this version is dead
-2026-12-21,BB,matchup,matchup 10,0.91,,,live categories + games left; projected 8-1; logged before the first tip
-2026-12-22,FB-A,matchup,week 16 (consolation) vs team 1,0.51,,,projected 109.6-108.2 (logged Tuesday; scoreboard odds); no title stakes
+2026-12-21,BB,matchup,matchup 10,0.91,1,2026-12-29,live categories + games left; projected 8-1; logged before the first tip; won 5-4 vs team 7
+2026-12-22,FB-A,matchup,week 16 (consolation) vs team 1,0.51,0,2026-12-29,projected 109.6-108.2 (logged Tuesday; scoreboard odds); no title stakes; lost 91.6-93.0 (was 55% by Sunday 12-27)
 2026-12-22,FB-A,playoffs,2026 regular season,1.000,1,2026-12-22,made it as seed 6; lost in round 1
 2026-12-22,FB-A,title,2026,0.000,,,eliminated in playoff round 1 (wk 15); no stress range
-2026-12-22,FB-B,matchup,week 16 (consolation) vs team 3,0.53,,,projected 116.1-111.1 (logged Tuesday; scoreboard odds); no title stakes
+2026-12-22,FB-B,matchup,week 16 (consolation) vs team 3,0.53,0,2026-12-29,projected 116.1-111.1 (logged Tuesday; scoreboard odds); no title stakes; lost 81.5-102.6 (was 55% by Sunday 12-27)
 2026-12-22,FB-B,playoffs,2026 regular season,1.000,1,2026-12-22,made it as seed 4; lost in round 1
 2026-12-22,FB-B,title,2026,0.000,,,eliminated in playoff round 1 (wk 15); no stress range
 2026-12-22,BB,playoffs,2027 regular season,0.895,,,stress 0.833-0.998; record 6-3
 2026-12-22,BB,title,2027,0.116,,,stress 0.106-0.369
-2026-12-22,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis,2.4,,,title +2.4..+5.0 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +18.6 BLK +15.4 REB +12.0 vs AST -12.2 PTS -11.2 3PM -8.8 pts of category win %; repeat of 12-01
-2026-12-22,BB,move,trade team 6: give Ace Bailey+Ja Morant; get Bam Adebayo (alternative),1.3,,,title +1.3..+2.7 pts (trade_analyzer; all 5 stress tests); low; frees a roster spot; they give more rater than they get (9.9 vs 7.0) so expect a no
+2026-12-22,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis,2.4,skipped,2026-12-29,title +2.4..+5.0 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; TO +18.6 BLK +15.4 REB +12.0 vs AST -12.2 PTS -11.2 3PM -8.8 pts of category win %; repeat of 12-01; not made (Zion and Randle still rostered); title 11.6->23.5 without it; Davis reported traded to GSW 12-29
+2026-12-22,BB,move,trade team 6: give Ace Bailey+Ja Morant; get Bam Adebayo (alternative),1.3,skipped,2026-12-29,title +1.3..+2.7 pts (trade_analyzer; all 5 stress tests); low; frees a roster spot; they give more rater than they get (9.9 vs 7.0) so expect a no; not made (Ace Bailey and Morant still rostered)
 2026-12-28,BB,matchup,matchup 11,0.51,,,live categories + games left; projected 5-4; logged before the first tip
+2026-12-29,FB-A,matchup,week 17 (consolation) vs team 1,0.42,,,projected 93.7-107.4 (logged Tuesday; scoreboard odds; lineup as set with Bijan Robinson and Caleb Douglas on the bench); no title stakes
+2026-12-29,FB-A,playoffs,2026 regular season,1.000,1,2026-12-29,made it as seed 6; lost in round 1
+2026-12-29,FB-A,title,2026,0.000,,,eliminated in playoff round 1 (wk 15); no stress range
+2026-12-29,FB-B,matchup,week 17 (consolation) vs team 3,0.44,,,projected 106.4-116.4 (logged Tuesday; scoreboard odds); no title stakes
+2026-12-29,FB-B,playoffs,2026 regular season,1.000,1,2026-12-29,made it as seed 4; lost in round 1
+2026-12-29,FB-B,title,2026,0.000,,,eliminated in playoff round 1 (wk 15); no stress range
+2026-12-29,BB,playoffs,2027 regular season,0.971,,,stress 0.908-0.999; record 7-3
+2026-12-29,BB,title,2027,0.235,,,stress 0.157-0.485 (last-15-day test unstable: 0.30 or 0.48 between calls)
+2026-12-29,BB,move,trade team 13: give Alperen Sengun+Kelly Oubre Jr.; get Cooper Flagg,2.4,,,title +2.4..+11.0 pts (trade_analyzer; all 5 stress tests); medium; frees a roster spot; FT% +13.1 BLK +4.1 STL +3.5 REB +3.3 vs TO -6.3 3PM -5.8 pts of category win %; team 13 playoffs +3.4..+10.2
+2026-12-29,BB,move,trade team 6: give Zion Williamson+Julius Randle; get Anthony Davis,1.9,,,title +1.9..+17.2 pts (trade_analyzer; all 5 stress tests; high end from the unstable last-15-day test); low-medium; Davis reported traded to GSW 12-29 so his role may change; REB +18.4 BLK +15.9 TO +14.6 vs AST -10.8 PTS -10.3 3PM -8.9 STL -7.3 pts of category win %; repeat of 12-22
